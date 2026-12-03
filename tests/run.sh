@@ -421,6 +421,24 @@ EOF
     ( source "$HOME/.config/tussh/config"; [[ "${WORKSPACES[0]}" == "dev:$BASE" && "$BOOT_AFTER" == my-proxy.service ]] )
 }
 
+# Declining every prompt (non-interactive without TUSSH_YES) must still finish
+# setup: a "no" used to abort it under set -e before the boot step.
+test_setup_declined_prompts_completes() {
+    : >"$STUBLOG"
+    cat >"$HOME/.config/tussh/config" <<EOF
+WORKSPACES=("dev:$BASE")
+TRANSPORT="mosh"
+MOSHI="yes"
+BOOT="yes"
+EOF
+    rm -f "$HOME/.config/systemd/user/tussh.service"
+    TUSSH_CLAUDE_SETTINGS="$HOME/settings.json" SHELL=/bin/bash \
+        run_tussh setup --non-interactive >"$WORKDIR/setup.log" 2>&1 || { cat "$WORKDIR/setup.log" >&2; return 1; }
+    grep -q "setup complete" "$WORKDIR/setup.log" || { cat "$WORKDIR/setup.log" >&2; return 1; }
+    [[ -f "$HOME/.config/systemd/user/tussh.service" ]] || { echo "no unit" >&2; return 1; }
+    if grep -qE "^sudo|curl" "$STUBLOG"; then echo "ran something it should have asked about:" >&2; cat "$STUBLOG" >&2; return 1; fi
+}
+
 test_uninstall() {
     TUSSH_CLAUDE_SETTINGS="$HOME/settings.json" run_tussh uninstall >/dev/null 2>&1 || return 1
     [[ ! -e "$HOME/.local/bin/tussh" ]] || return 1
@@ -456,6 +474,7 @@ check test_stop_clears_when_viewed
 check test_systemd_unit
 check test_launchd_plist
 check test_setup_end_to_end
+check test_setup_declined_prompts_completes
 check test_uninstall
 
 echo "---"

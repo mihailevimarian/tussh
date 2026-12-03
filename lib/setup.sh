@@ -93,10 +93,10 @@ tussh_install_packages() {
         # Homebrew refuses to run as root; every other manager needs it.
         if [[ "$mgr" == brew ]]; then
             # shellcheck disable=SC2086
-            tussh_confirm_install "Install $pkg with: $args?" && $args
+            if tussh_confirm_install "Install $pkg with: $args?"; then $args; fi
         else
             # shellcheck disable=SC2086
-            tussh_confirm_install "Install $pkg with: sudo $args?" && sudo $args
+            if tussh_confirm_install "Install $pkg with: sudo $args?"; then sudo $args; fi
         fi
     done
 }
@@ -270,17 +270,19 @@ tussh_setup_transport() {
                     echo "tussh: enable Remote Login in System Settings > General > Sharing." ;;
             esac ;;
         mosh)
-            command -v mosh-server >/dev/null 2>&1 || tussh_install_packages mosh
+            command -v mosh-server >/dev/null 2>&1 || tussh_install_packages mosh || true
             echo "tussh: mosh needs UDP 60000-61000 reachable. Those ports are public"
             echo "tussh: on the open internet; a VPN such as Tailscale avoids exposing them."
             # systemctl needs no sudo, unlike `ufw status`.
             if command -v ufw >/dev/null 2>&1 && systemctl is-active ufw >/dev/null 2>&1; then
-                tussh_confirm_install "Allow mosh through ufw (sudo ufw allow 60000:61000/udp)?" \
-                    && sudo ufw allow 60000:61000/udp
+                if tussh_confirm_install "Allow mosh through ufw (sudo ufw allow 60000:61000/udp)?"; then
+                    sudo ufw allow 60000:61000/udp
+                fi
             elif command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active firewalld >/dev/null 2>&1; then
-                tussh_confirm_install "Allow mosh through firewalld?" && \
-                    sudo firewall-cmd --permanent --add-port=60000-61000/udp && \
+                if tussh_confirm_install "Allow mosh through firewalld?"; then
+                    sudo firewall-cmd --permanent --add-port=60000-61000/udp
                     sudo firewall-cmd --reload
+                fi
             elif [[ "$(tussh_os)" == macos ]]; then
                 echo "tussh: macOS will prompt for mosh-server the first time it runs."
             else
