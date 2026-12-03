@@ -18,7 +18,16 @@ if (( BASH_VERSINFO[0] < 4 )); then
     exit 1
 fi
 
-TUSSH_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Follow symlinks (setup links this script into ~/.local/bin) so lib/ resolves
+# next to the real file. A loop, because macOS readlink has no -f before 12.3.
+_tussh_self="${BASH_SOURCE[0]}"
+while [[ -L "$_tussh_self" ]]; do
+    _tussh_dir="$(cd "$(dirname "$_tussh_self")" && pwd)"
+    _tussh_self="$(readlink "$_tussh_self")"
+    [[ "$_tussh_self" == /* ]] || _tussh_self="$_tussh_dir/$_tussh_self"
+done
+TUSSH_ROOT="$(cd "$(dirname "$_tussh_self")/.." && pwd)"
+unset _tussh_self _tussh_dir
 TUSSH_BIN="$TUSSH_ROOT/bin/tussh"
 TUSSH_SHARE="$TUSSH_ROOT/share"
 # shellcheck source=../lib/platform.sh

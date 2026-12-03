@@ -452,7 +452,14 @@ test_uninstall() {
     [[ ! -f "$HOME/.config/tussh/config" ]]
 }
 
+test_runs_via_symlink() {
+    mkdir -p "$WORKDIR/linkbin"
+    ln -sf "$ROOT/bin/tussh" "$WORKDIR/linkbin/tussh"
+    env -u TMUX "$WORKDIR/linkbin/tussh" version | grep -q '^tussh '
+}
+
 echo "--- tests ---"
+check test_runs_via_symlink
 check test_cold_ensure
 check test_repair_killed_window
 check test_repair_dead_agent
