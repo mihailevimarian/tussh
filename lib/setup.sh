@@ -299,7 +299,8 @@ tussh_setup_moshi() {
     echo "tussh: first run asks about usage collection."
     if tussh_confirm_install "Run the Moshi installer now?"; then
         curl -fsSL https://getmoshi.app/install.sh | sh
-        moshi-hook install
+        # The installer puts moshi-hook in ~/.local/bin, which may not be on PATH yet.
+        "$(command -v moshi-hook || echo "$HOME/.local/bin/moshi-hook")" install
     fi
     echo "tussh: then run \`moshi-hook host setup\` and scan the QR code in the app."
     echo "tussh: In the app, pick your workspace from the session picker."
@@ -454,7 +455,8 @@ tussh_uninstall() {
     local conf
     conf="$(tussh_tmux_conf_path)"
     if [[ -f "$conf" ]]; then
-        grep -vF "$TUSSH_TMUX_MARK" "$conf" >"$conf.tmp" && mv "$conf.tmp" "$conf"
+        # grep exits 1 when every line is ours; the filtered (empty) file is still right.
+        { grep -vF "$TUSSH_TMUX_MARK" "$conf" || true; } >"$conf.tmp" && mv "$conf.tmp" "$conf"
     fi
 
     local rc
