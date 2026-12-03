@@ -1,0 +1,13 @@
+# tussh configuration. Copy to ~/.config/tussh/config, or let `tussh setup` write it.
+# name:base-dir, one per workspace
+WORKSPACES=("work:$HOME/Work" "personal:$HOME/Personal")
+AGENT_LABEL="claude"                 # used in pane titles
+AGENT_PROCESS="claude"               # process name meaning "agent already running"
+AGENT_CMD='claude --continue --name {name} || claude --name {name}'  # {name} {dir}
+TRANSPORT="mosh"                     # ssh | mosh
+MOSHI="no"                           # yes | no
+BADGES="yes"                         # Claude Code hooks for status badges
+BOOT="yes"                           # boot/login service
+BOOT_AFTER=""                        # extra systemd units to start after, e.g. "my-proxy.service"
+SHELL_ALIASES="yes"                  # define <workspace> shortcuts in the shell rc
+SKIP_DIRS="archived archive"         # project dirs to ignore (hidden dirs always ignored)
