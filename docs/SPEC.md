@@ -159,8 +159,13 @@ Repair ignores them; `reset` kills them.
 
 ## Tests (`tests/run.sh`)
 
-Everything against an isolated server (`TMUX_TMPDIR` set to a short temp dir, e.g.
-`/tmp/tussh-test.XXXX`; socket paths over ~100 chars fail), a temp HOME, stub agent
+Everything against an isolated server reached ONLY through an explicit socket and
+with `$TMUX` removed: a wrapper like `t() { env -u TMUX tmux -S "$SOCK" "$@"; }`
+with `$SOCK` in a short temp dir (socket paths over ~100 chars fail). `TMUX_TMPDIR`
+alone is not isolation: when `$TMUX` is set (any test run from inside tmux), tmux
+uses that socket instead and would hit the user's real server. Code under test
+that calls plain `tmux` must be run with `TMUX` unset and `TMUX_TMPDIR` pointing
+at the temp dir. Never run `kill-server` except through the wrapper. a temp HOME, stub agent
 on PATH (`claude` = `exec sleep 600`), never the user's real tmux server or files.
 Cover: cold ensure creates windows/titles/agent; repair after kill-window and
 after agent death; no duplicate when agent running; SKIP_DIRS/hidden skipped;
