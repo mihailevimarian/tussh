@@ -1,0 +1,15 @@
+[Unit]
+Description=Build tussh workspaces
+After=@AFTER@
+@WANTS@
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=@TUSSH_BIN@ ensure --all
+# The tmux server forks into this unit's cgroup. Without this, stopping the
+# unit would kill tmux and every session in it.
+KillMode=process
+
+[Install]
+WantedBy=default.target
